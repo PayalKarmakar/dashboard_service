@@ -152,7 +152,7 @@
             <TextBlock Text="Purpose *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
             <ComboBox x:Name="PurposeComboBox"
                       Height="40"
-                      Margin="0,6,0,20"
+                      Margin="0,6,0,14"
                       Style="{StaticResource ThemedComboBoxStyle}"
                       SelectedIndex="0">
                 <ComboBoxItem Content="ENTRY" Tag="ENTRY"/>
@@ -160,6 +160,22 @@
                 <ComboBoxItem Content="EMPLOYEE_REGISTRATION" Tag="EMPLOYEE_REGISTRATION"/>
                 <ComboBoxItem Content="ENTRY_EXIT" Tag="ENTRY_EXIT"/>
             </ComboBox>
+
+            <TextBlock Text="Raspberry Pi Host / IP" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            <TextBox x:Name="PiHostTextBox" Height="40" Margin="0,6,0,14" Padding="10,0" VerticalContentAlignment="Center"
+                     Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                     ToolTip="IP or hostname of the Pi that drives relays for this reader"/>
+
+            <CheckBox x:Name="PiRelayEnabledCheckBox"
+                      Content="Enable Pi relay lights (Entry / Exit / Unauthorized)"
+                      Margin="0,0,0,14"
+                      Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+            <TextBlock Text="Relay Duration (seconds)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            <TextBox x:Name="RelayDurationTextBox" Height="40" Margin="0,6,0,20" Padding="10,0" VerticalContentAlignment="Center"
+                     Text="10"
+                     Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                     ToolTip="How long each relay stays on (matches RFID EntryExitGapSeconds by default)"/>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" Width="100" Height="40" Margin="0,0,10,0"

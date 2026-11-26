@@ -30,6 +30,9 @@ public partial class AddReaderWindow : Window
             SerialTextBox.Text = _editingReader.ReaderSerialNo;
             IpTextBox.Text = _editingReader.IpAddress;
             PortTextBox.Text = _editingReader.Port.ToString();
+            PiHostTextBox.Text = _editingReader.PiHost ?? string.Empty;
+            PiRelayEnabledCheckBox.IsChecked = _editingReader.PiRelayEnabled;
+            RelayDurationTextBox.Text = Math.Max(1, _editingReader.RelayDurationSeconds).ToString();
 
             foreach (ComboBoxItem item in PurposeComboBox.Items)
             {
@@ -40,6 +43,11 @@ public partial class AddReaderWindow : Window
                     break;
                 }
             }
+        }
+        else
+        {
+            RelayDurationTextBox.Text = "10";
+            PiRelayEnabledCheckBox.IsChecked = false;
         }
 
         NameTextBox.Focus();
@@ -84,6 +92,29 @@ public partial class AddReaderWindow : Window
             purpose = tag;
         }
 
+        string durationText = RelayDurationTextBox.Text.Trim();
+        if (!int.TryParse(durationText, out int relayDuration) || relayDuration < 1 || relayDuration > 300)
+        {
+            MessageBox.Show(
+                "Relay duration must be a number between 1 and 300 seconds.",
+                dialogTitle,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        bool piRelayEnabled = PiRelayEnabledCheckBox.IsChecked == true;
+        string piHost = PiHostTextBox.Text.Trim();
+        if (piRelayEnabled && string.IsNullOrWhiteSpace(piHost))
+        {
+            MessageBox.Show(
+                "Raspberry Pi Host / IP is required when Pi relay lights are enabled.",
+                dialogTitle,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
         var reader = new RfidReader
         {
             ReaderId = _editingReader?.ReaderId ?? 0,
@@ -91,7 +122,10 @@ public partial class AddReaderWindow : Window
             ReaderSerialNo = serial,
             IpAddress = ip,
             Port = port,
-            ReaderPurpose = purpose
+            ReaderPurpose = purpose,
+            PiHost = string.IsNullOrWhiteSpace(piHost) ? null : piHost,
+            PiRelayEnabled = piRelayEnabled,
+            RelayDurationSeconds = relayDuration
         };
 
         try

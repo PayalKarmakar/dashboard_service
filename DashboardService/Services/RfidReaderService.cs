@@ -21,7 +21,10 @@ public class RfidReaderService
                 ip_address,
                 port,
                 reader_purpose,
-                is_active
+                is_active,
+                pi_host,
+                pi_relay_enabled,
+                relay_duration_seconds
             FROM public.master_rfid_readers
             ORDER BY reader_id;
         ";
@@ -39,7 +42,10 @@ public class RfidReaderService
                 IpAddress = reader.GetString(3),
                 Port = reader.GetInt32(4),
                 ReaderPurpose = reader.GetString(5),
-                IsActive = reader.GetBoolean(6)
+                IsActive = reader.GetBoolean(6),
+                PiHost = reader.IsDBNull(7) ? null : reader.GetString(7),
+                PiRelayEnabled = reader.GetBoolean(8),
+                RelayDurationSeconds = reader.GetInt32(9)
             });
         }
 
@@ -61,7 +67,10 @@ public class RfidReaderService
                 port,
                 reader_purpose,
                 is_active,
-                last_updated_by
+                last_updated_by,
+                pi_host,
+                pi_relay_enabled,
+                relay_duration_seconds
             )
             VALUES
             (
@@ -71,7 +80,10 @@ public class RfidReaderService
                 @port,
                 @purpose,
                 TRUE,
-                @changedBy
+                @changedBy,
+                @piHost,
+                @piRelayEnabled,
+                @relayDurationSeconds
             )
             RETURNING reader_id;
         ";
@@ -85,6 +97,15 @@ public class RfidReaderService
             insertCommand.Parameters.AddWithValue("port", reader.Port);
             insertCommand.Parameters.AddWithValue("purpose", reader.ReaderPurpose.Trim());
             insertCommand.Parameters.AddWithValue("changedBy", changedBy);
+            insertCommand.Parameters.AddWithValue(
+                "piHost",
+                string.IsNullOrWhiteSpace(reader.PiHost)
+                    ? (object)DBNull.Value
+                    : reader.PiHost.Trim());
+            insertCommand.Parameters.AddWithValue("piRelayEnabled", reader.PiRelayEnabled);
+            insertCommand.Parameters.AddWithValue(
+                "relayDurationSeconds",
+                Math.Clamp(reader.RelayDurationSeconds <= 0 ? 10 : reader.RelayDurationSeconds, 1, 300));
 
             long readerId = Convert.ToInt64(await insertCommand.ExecuteScalarAsync());
 
@@ -191,7 +212,10 @@ public class RfidReaderService
                     port = @port,
                     reader_purpose = @purpose,
                     updated_at = NOW(),
-                    last_updated_by = @changedBy
+                    last_updated_by = @changedBy,
+                    pi_host = @piHost,
+                    pi_relay_enabled = @piRelayEnabled,
+                    relay_duration_seconds = @relayDurationSeconds
                 WHERE reader_id = @id;
             ";
 
@@ -203,6 +227,15 @@ public class RfidReaderService
             updateCommand.Parameters.AddWithValue("purpose", reader.ReaderPurpose.Trim());
             updateCommand.Parameters.AddWithValue("changedBy", changedBy);
             updateCommand.Parameters.AddWithValue("id", reader.ReaderId);
+            updateCommand.Parameters.AddWithValue(
+                "piHost",
+                string.IsNullOrWhiteSpace(reader.PiHost)
+                    ? (object)DBNull.Value
+                    : reader.PiHost.Trim());
+            updateCommand.Parameters.AddWithValue("piRelayEnabled", reader.PiRelayEnabled);
+            updateCommand.Parameters.AddWithValue(
+                "relayDurationSeconds",
+                Math.Clamp(reader.RelayDurationSeconds <= 0 ? 10 : reader.RelayDurationSeconds, 1, 300));
             await updateCommand.ExecuteNonQueryAsync();
 
             const string logSql = @"
