@@ -567,6 +567,11 @@ public class MonitoringService
                 alert_triggered_at = CASE
                     WHEN @markViolation AND alert_triggered = FALSE THEN NOW()
                     ELSE alert_triggered_at
+                END,
+                violation = CASE WHEN @markViolation THEN TRUE ELSE violation END,
+                violation_marked_at = CASE
+                    WHEN @markViolation AND COALESCE(violation, FALSE) = FALSE THEN NOW()
+                    ELSE violation_marked_at
                 END
             WHERE id = @id;
         ";

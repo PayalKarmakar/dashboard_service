@@ -18,6 +18,8 @@ public class ReportService
         await using var connection = new NpgsqlConnection(_configurationService.GetConnectionString());
         await connection.OpenAsync();
 
+        // Violation source of truth: rfid_transactions.violation (RFID service)
+        // plus alert_triggered / VIOLATION* alerts (dashboard announcements).
         const string sql = @"
             SELECT
                 t.id,
@@ -28,7 +30,20 @@ public class ReportService
                 t.entry_time,
                 t.exit_time,
                 COALESCE(t.status, ''),
-                COALESCE(t.alert_triggered, FALSE)
+                (
+                    COALESCE(t.violation, FALSE)
+                    OR COALESCE(t.alert_triggered, FALSE)
+                    OR EXISTS (
+                        SELECT 1
+                        FROM public.rfid_transaction_alerts a
+                        WHERE a.rfid_transaction_id = t.id
+                          AND UPPER(COALESCE(a.alert_type, '')) IN (
+                                'VIOLATION',
+                                'VIOLATION_REPEAT',
+                                'TIME_THRESHOLD'
+                              )
+                    )
+                ) AS is_violation
             FROM public.rfid_transactions t
             LEFT JOIN public.master_employees e
                 ON e.emp_id = t.employee_id
@@ -44,7 +59,23 @@ public class ReportService
                   )
               AND (
                     @status = ''
-                    OR (@status = 'VIOLATION' AND COALESCE(t.alert_triggered, FALSE) = TRUE)
+                    OR (
+                        @status = 'VIOLATION'
+                        AND (
+                            COALESCE(t.violation, FALSE)
+                            OR COALESCE(t.alert_triggered, FALSE)
+                            OR EXISTS (
+                                SELECT 1
+                                FROM public.rfid_transaction_alerts a
+                                WHERE a.rfid_transaction_id = t.id
+                                  AND UPPER(COALESCE(a.alert_type, '')) IN (
+                                        'VIOLATION',
+                                        'VIOLATION_REPEAT',
+                                        'TIME_THRESHOLD'
+                                      )
+                            )
+                        )
+                      )
                     OR (
                         @status = 'OPEN'
                         AND UPPER(COALESCE(t.status, '')) = 'OPEN'
