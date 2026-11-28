@@ -60,6 +60,18 @@ public class ConfigurationService
         return Math.Clamp(value, 3, 20);
     }
 
+    /// <summary>Show Pi Online/Offline in Device Status (and Readers grid).</summary>
+    public bool GetShowPiStatus()
+    {
+        return ReadBool("UiSettings:ShowPiStatus", true);
+    }
+
+    /// <summary>Pi is Online if pi_last_seen_at is within this many seconds.</summary>
+    public int GetPiOnlineWithinSeconds()
+    {
+        return Math.Clamp(ReadPositiveInt("UiSettings:PiOnlineWithinSeconds", 45), 10, 600);
+    }
+
     public CameraLiveSettings GetCameraLiveSettings()
     {
         double confidence = 0.40;

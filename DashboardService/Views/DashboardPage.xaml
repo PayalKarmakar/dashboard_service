@@ -2294,7 +2294,7 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Height="52"
+                                                        <Border MinHeight="52"
                                                                 Margin="4"
                                                                 Padding="8,6"
                                                                 Background="#F8FAFC"
@@ -2333,6 +2333,43 @@
                                                                                Foreground="#8BA0BC"
                                                                                Margin="0,2,0,0"
                                                                                TextTrimming="CharacterEllipsis"/>
+                                                                    <StackPanel Orientation="Horizontal"
+                                                                                Margin="0,3,0,0"
+                                                                                Visibility="{Binding HasPiStatus, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                        <Ellipse Width="5" Height="5" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                                            <Ellipse.Style>
+                                                                                <Style TargetType="Ellipse">
+                                                                                    <Setter Property="Fill" Value="#FB7185"/>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsPiOnline}" Value="True">
+                                                                                            <Setter Property="Fill" Value="#10B981"/>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Ellipse.Style>
+                                                                        </Ellipse>
+                                                                        <TextBlock Text="{Binding PiLineText}"
+                                                                                   FontSize="8"
+                                                                                   Foreground="#94A3B8"
+                                                                                   VerticalAlignment="Center"
+                                                                                   TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding PiStatusLabel}"
+                                                                                   FontSize="8"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Margin="5,0,0,0"
+                                                                                   VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="#EF4444"/>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsPiOnline}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="#059669"/>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </StackPanel>
                                                                 </StackPanel>
                                                                 <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="8" Padding="7,2">
                                                                     <Border.Style>

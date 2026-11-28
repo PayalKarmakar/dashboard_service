@@ -96,6 +96,11 @@ public class EmployeeService
             throw new Exception("RFID card UID is required. Please scan a card first.");
         }
 
+        if (!employee.ChamberId.HasValue || employee.ChamberId.Value <= 0)
+        {
+            throw new Exception("Chamber is required. Please select a chamber.");
+        }
+
         var existing = await FindByCardUidAsync(employee.CardUid);
         if (existing != null)
         {
@@ -163,9 +168,7 @@ public class EmployeeService
                 : employee.Mobile.Trim());
         command.Parameters.AddWithValue(
             "chamberId",
-            employee.ChamberId.HasValue
-                ? Convert.ToInt32(employee.ChamberId.Value)
-                : DBNull.Value);
+            Convert.ToInt32(employee.ChamberId!.Value));
         command.Parameters.AddWithValue("createdBy", createdBy);
         command.Parameters.AddWithValue("isActive", isActive);
         command.Parameters.AddWithValue("isLost", isLost);

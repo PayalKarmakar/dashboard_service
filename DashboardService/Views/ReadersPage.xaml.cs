@@ -11,6 +11,7 @@ public partial class ReadersPage : Page
 {
     private readonly User _currentUser;
     private readonly RfidReaderService _readerService = new();
+    private readonly ConfigurationService _configurationService = new();
     private readonly ListPager<RfidReader> _readersPager = new();
 
     public ReadersPage(User currentUser)
@@ -23,7 +24,9 @@ public partial class ReadersPage : Page
 
         bool isAdmin = string.Equals(_currentUser.Role, "ADMIN", StringComparison.OrdinalIgnoreCase);
         AddReaderButton.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
-
+        PiStatusColumn.Visibility = _configurationService.GetShowPiStatus()
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private async void ReadersPage_Loaded(object sender, RoutedEventArgs e)

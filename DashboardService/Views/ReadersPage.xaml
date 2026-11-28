@@ -81,6 +81,11 @@
                         <DataGridTextColumn Header="PORT" Binding="{Binding Port}" Width="0.6*" ElementStyle="{StaticResource DataGridTextCellStyle}"/>
                         <DataGridTextColumn Header="PURPOSE" Binding="{Binding PurposeDisplay}" Width="1.0*" ElementStyle="{StaticResource DataGridTextCellStyle}"/>
                         <DataGridTextColumn Header="PI RELAY" Binding="{Binding PiRelayDisplay}" Width="1.4*" ElementStyle="{StaticResource DataGridTextCellStyle}"/>
+                        <DataGridTextColumn x:Name="PiStatusColumn"
+                                            Header="PI STATUS"
+                                            Binding="{Binding PiStatusDisplay}"
+                                            Width="0.8*"
+                                            ElementStyle="{StaticResource DataGridTextCellStyle}"/>
                         <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="0.7*" ElementStyle="{StaticResource DataGridTextCellStyle}"/>
                         <DataGridTemplateColumn Header="ACTION" Width="180">
                             <DataGridTemplateColumn.CellTemplate>

@@ -422,6 +422,18 @@ public partial class AddEmployeeWindow : Window
             return;
         }
 
+        var selectedChamber = GetSelectedChamber();
+        if (selectedChamber == null || selectedChamber.ChamberId <= 0)
+        {
+            MessageBox.Show(
+                "Chamber is required. Please select a chamber.",
+                "Add Employee",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            ChamberComboBox.Focus();
+            return;
+        }
+
         var existing = await _employeeService.FindByCardUidAsync(cardUid);
         if (existing != null)
         {
@@ -449,7 +461,7 @@ public partial class AddEmployeeWindow : Window
             Department = DepartmentTextBox.Text.Trim(),
             Designation = DesignationTextBox.Text.Trim(),
             Mobile = MobileTextBox.Text.Trim(),
-            ChamberId = GetSelectedChamber()?.ChamberId,
+            ChamberId = selectedChamber.ChamberId,
             IsLost = isLost,
             IsActive = !isLost && ActiveCheckBox.IsChecked == true
         };

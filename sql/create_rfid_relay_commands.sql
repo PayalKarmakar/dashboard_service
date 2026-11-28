@@ -15,6 +15,9 @@ ALTER TABLE public.master_rfid_readers
 ALTER TABLE public.master_rfid_readers
     ADD COLUMN IF NOT EXISTS relay_duration_seconds integer NOT NULL DEFAULT 10;
 
+ALTER TABLE public.master_rfid_readers
+    ADD COLUMN IF NOT EXISTS pi_last_seen_at timestamp without time zone;
+
 DO $$
 BEGIN
     IF NOT EXISTS (
@@ -234,5 +237,31 @@ CREATE TRIGGER trg_system_logs_relay_unauthorized
     AFTER INSERT ON public.system_logs
     FOR EACH ROW
     EXECUTE FUNCTION public.trg_system_logs_relay_unauthorized();
+
+-- ---------------------------------------------------------------------------
+-- Retention: drop finished commands older than N days (default 7)
+-- Called by pi_relay_agent periodically; safe to run manually too.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.cleanup_rfid_relay_commands(
+    p_retention_days integer DEFAULT 7
+) RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_deleted bigint;
+BEGIN
+    IF p_retention_days IS NULL OR p_retention_days < 1 THEN
+        RAISE EXCEPTION 'p_retention_days must be >= 1';
+    END IF;
+
+    DELETE FROM public.rfid_relay_commands
+    WHERE status IN ('DONE', 'FAILED')
+      AND completed_at IS NOT NULL
+      AND completed_at < NOW() - make_interval(days => p_retention_days);
+
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+    RETURN v_deleted;
+END;
+$$;
 
 COMMIT;

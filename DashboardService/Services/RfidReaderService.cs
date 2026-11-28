@@ -24,16 +24,22 @@ public class RfidReaderService
                 is_active,
                 pi_host,
                 pi_relay_enabled,
-                relay_duration_seconds
+                relay_duration_seconds,
+                pi_last_seen_at
             FROM public.master_rfid_readers
             ORDER BY reader_id;
         ";
+
+        int onlineWithinSeconds = _configurationService.GetPiOnlineWithinSeconds();
+        DateTime onlineCutoff = DateTime.Now.AddSeconds(-onlineWithinSeconds);
 
         await using var command = new NpgsqlCommand(sql, connection);
         await using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {
+            DateTime? lastSeen = reader.IsDBNull(10) ? null : reader.GetDateTime(10);
+            bool relayEnabled = reader.GetBoolean(8);
             readers.Add(new RfidReader
             {
                 ReaderId = reader.GetInt64(0),
@@ -44,8 +50,12 @@ public class RfidReaderService
                 ReaderPurpose = reader.GetString(5),
                 IsActive = reader.GetBoolean(6),
                 PiHost = reader.IsDBNull(7) ? null : reader.GetString(7),
-                PiRelayEnabled = reader.GetBoolean(8),
-                RelayDurationSeconds = reader.GetInt32(9)
+                PiRelayEnabled = relayEnabled,
+                RelayDurationSeconds = reader.GetInt32(9),
+                PiLastSeenAt = lastSeen,
+                IsPiOnline = relayEnabled
+                    && lastSeen.HasValue
+                    && lastSeen.Value >= onlineCutoff
             });
         }
 

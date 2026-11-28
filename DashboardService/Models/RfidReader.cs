@@ -24,6 +24,12 @@ public class RfidReader
     /// <summary>How long entry/exit/unauthorized relays stay on (seconds).</summary>
     public int RelayDurationSeconds { get; set; } = 10;
 
+    /// <summary>Last heartbeat from pi_relay_agent (UTC/local DB time).</summary>
+    public DateTime? PiLastSeenAt { get; set; }
+
+    /// <summary>Computed by service using UiSettings:PiOnlineWithinSeconds.</summary>
+    public bool IsPiOnline { get; set; }
+
     public string Status => IsActive ? "Active" : "Inactive";
 
     public string ToggleActionText => IsActive ? "Deactivate" : "Activate";
@@ -41,6 +47,13 @@ public class RfidReader
         PiRelayEnabled
             ? $"On · {(string.IsNullOrWhiteSpace(PiHost) ? "no host" : PiHost)} · {RelayDurationSeconds}s"
             : "Off";
+
+    public string PiStatusDisplay =>
+        !PiRelayEnabled
+            ? "—"
+            : IsPiOnline
+                ? "Online"
+                : "Offline";
 
     public string DisplayLabel =>
         $"{ReaderName}  ·  {IpAddress}:{Port}";

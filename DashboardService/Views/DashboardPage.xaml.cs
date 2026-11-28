@@ -41,9 +41,12 @@ namespace DashboardService.Views
 
         public ObservableCollection<DeviceStatusItem> DeviceStatusItems { get; set; }
 
+        public ObservableCollection<RfidReader> PiRelayReaders { get; set; }
+
         public ObservableCollection<DashboardCameraPreview> DashboardCameraPreviews { get; set; }
 
         private readonly Dictionary<long, PreviewSessionBinding> _previewBindings = new();
+        private readonly RfidReaderService _rfidReaderService = new();
 
         private readonly DispatcherTimer _countdownTimer;
         private readonly DispatcherTimer _refreshTimer;
@@ -109,6 +112,7 @@ namespace DashboardService.Views
             ConnectedCameras = new ObservableCollection<CameraLiveStatus>();
             DisconnectedCameras = new ObservableCollection<CameraLiveStatus>();
             DeviceStatusItems = new ObservableCollection<DeviceStatusItem>();
+            PiRelayReaders = new ObservableCollection<RfidReader>();
             DashboardCameraPreviews = new ObservableCollection<DashboardCameraPreview>();
             ActiveSensorViolations = new ObservableCollection<SensorViolation>(); //Payal
 
@@ -474,6 +478,7 @@ namespace DashboardService.Views
                 await RefreshRfidReaderStatusAsync();
                 await RefreshSensorConnectionStatusAsync();
                 await RefreshCameraDeviceStatusAsync();
+                await RefreshPiDeviceStatusAsync();
 
                 RebuildDeviceStatusItems();
 
@@ -564,28 +569,51 @@ namespace DashboardService.Views
             }
         }
 
+        private async Task RefreshPiDeviceStatusAsync()
+        {
+            PiRelayReaders.Clear();
+            if (!_configurationService.GetShowPiStatus())
+            {
+                return;
+            }
+
+            try
+            {
+                var readers = await _rfidReaderService.GetAllAsync();
+                foreach (var reader in readers
+                    .Where(r => r.PiRelayEnabled)
+                    .OrderBy(r => r.ReaderName, StringComparer.OrdinalIgnoreCase))
+                {
+                    PiRelayReaders.Add(reader);
+                }
+            }
+            catch
+            {
+                PiRelayReaders.Clear();
+            }
+        }
+
         private void RebuildDeviceStatusItems()
         {
             DeviceStatusItems.Clear();
 
+            Dictionary<string, RfidReader>? piByReaderName = null;
+            if (_configurationService.GetShowPiStatus())
+            {
+                piByReaderName = PiRelayReaders
+                    .Where(r => !string.IsNullOrWhiteSpace(r.ReaderName))
+                    .GroupBy(r => r.ReaderName.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            }
+
             foreach (var reader in ConnectedRfidReaders)
             {
-                DeviceStatusItems.Add(new DeviceStatusItem
-                {
-                    Name = reader.ReaderName,
-                    Detail = reader.IpAddress,
-                    IsConnected = true
-                });
+                DeviceStatusItems.Add(CreateRfidDeviceStatusItem(reader.ReaderName, reader.IpAddress, true, piByReaderName));
             }
 
             foreach (var reader in DisconnectedRfidReaders)
             {
-                DeviceStatusItems.Add(new DeviceStatusItem
-                {
-                    Name = reader.ReaderName,
-                    Detail = reader.IpAddress,
-                    IsConnected = false
-                });
+                DeviceStatusItems.Add(CreateRfidDeviceStatusItem(reader.ReaderName, reader.IpAddress, false, piByReaderName));
             }
 
             foreach (var camera in ConnectedCameras)
@@ -627,6 +655,31 @@ namespace DashboardService.Views
                     IsConnected = false
                 });
             }
+        }
+
+        private static DeviceStatusItem CreateRfidDeviceStatusItem(
+            string readerName,
+            string ipAddress,
+            bool isConnected,
+            Dictionary<string, RfidReader>? piByReaderName)
+        {
+            var item = new DeviceStatusItem
+            {
+                Name = readerName,
+                Detail = ipAddress,
+                IsConnected = isConnected
+            };
+
+            if (piByReaderName != null
+                && !string.IsNullOrWhiteSpace(readerName)
+                && piByReaderName.TryGetValue(readerName.Trim(), out var pi))
+            {
+                item.HasPiStatus = true;
+                item.IsPiOnline = pi.IsPiOnline;
+                item.PiDetail = string.IsNullOrWhiteSpace(pi.PiHost) ? "relay agent" : pi.PiHost;
+            }
+
+            return item;
         }
 
         private void SyncDashboardCameraPreviews(IReadOnlyList<MasterCameraConfig> cameras)
