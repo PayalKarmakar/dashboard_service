@@ -50,7 +50,7 @@ public class EntryExitReportRow
                 : string.Equals(Status, "COMPLETED", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(Status, "CLOSED", StringComparison.OrdinalIgnoreCase)
                     ? "Exited"
-                    : Status;
+                    : string.IsNullOrWhiteSpace(Status) ? "-" : Status.Trim();
 
             return AlertTriggered ? $"{visitStatus} (Violation)" : visitStatus;
         }

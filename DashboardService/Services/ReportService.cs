@@ -44,8 +44,15 @@ public class ReportService
                   )
               AND (
                     @status = ''
-                    OR (@status = 'VIOLATION' AND t.alert_triggered = TRUE)
-                    OR (@status <> 'VIOLATION' AND LOWER(COALESCE(t.status, '')) = LOWER(@status))
+                    OR (@status = 'VIOLATION' AND COALESCE(t.alert_triggered, FALSE) = TRUE)
+                    OR (
+                        @status = 'OPEN'
+                        AND UPPER(COALESCE(t.status, '')) = 'OPEN'
+                      )
+                    OR (
+                        @status = 'COMPLETED'
+                        AND UPPER(COALESCE(t.status, '')) IN ('COMPLETED', 'CLOSED')
+                      )
                   )
             ORDER BY t.entry_time DESC;
         ";

@@ -80,9 +80,9 @@
                                   SelectedIndex="0"
                                   VerticalContentAlignment="Center"
                                   SelectionChanged="Filter_Changed">
-                            <ComboBoxItem Content="All" Tag=""/>
-                            <ComboBoxItem Content="Inside (OPEN)" Tag="OPEN"/>
-                            <ComboBoxItem Content="Exited (COMPLETED)" Tag="COMPLETED"/>
+                            <ComboBoxItem Content="All" Tag="ALL"/>
+                            <ComboBoxItem Content="Inside" Tag="OPEN"/>
+                            <ComboBoxItem Content="Exited" Tag="COMPLETED"/>
                             <ComboBoxItem Content="Violation" Tag="VIOLATION"/>
                         </ComboBox>
                     </StackPanel>
@@ -156,7 +156,7 @@
                             <DataGridTextColumn Header="ENTRY TIME" Binding="{Binding EntryDisplay}" Width="1.5*"/>
                             <DataGridTextColumn Header="EXIT TIME" Binding="{Binding ExitDisplay}" Width="1.5*"/>
                             <DataGridTextColumn Header="DURATION" Binding="{Binding DurationDisplay}" Width="0.9*"/>
-                            <DataGridTextColumn Header="STATUS" Binding="{Binding StatusDisplay}" Width="0.8*"/>
+                            <DataGridTextColumn Header="STATUS" Binding="{Binding StatusDisplay}" Width="1.2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>

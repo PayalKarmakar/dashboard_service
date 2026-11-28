@@ -80,10 +80,15 @@ public partial class ReportsPage : Page
                 return;
             }
 
-            string status = string.Empty;
-            if (StatusComboBox.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+            string status = "ALL";
+            if (StatusComboBox.SelectedItem is ComboBoxItem item)
             {
-                status = tag;
+                status = Convert.ToString(item.Tag)?.Trim().ToUpperInvariant() ?? "ALL";
+            }
+
+            if (string.IsNullOrWhiteSpace(status) || status == "ALL")
+            {
+                status = string.Empty;
             }
 
             _rows = await _reportService.GetEntryExitReportAsync(
