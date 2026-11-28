@@ -50,7 +50,10 @@ namespace DashboardService.Views
 
         private readonly DispatcherTimer _countdownTimer;
         private readonly DispatcherTimer _refreshTimer;
-        
+
+        private readonly DispatcherTimer _currentMembersRefreshTimer;
+        private bool _isRefreshingCurrentMembers;
+
         private readonly User _currentUser;
         private readonly MonitoringService _monitoringService = new();
         private readonly SystemLogStatusService _systemLogStatusService = new();
@@ -140,10 +143,19 @@ namespace DashboardService.Views
 
             _refreshTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromSeconds(10)
+                Interval = TimeSpan.FromSeconds(5) // Dashboard Refresh
             };
             _refreshTimer.Tick += RefreshTimer_Tick;
             _refreshTimer.Start();
+
+            // Current Members Refresh - Every 3 Seconds 29112026
+            _currentMembersRefreshTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(3)
+            };
+
+            _currentMembersRefreshTimer.Tick += CurrentMembersRefreshTimer_Tick;
+            _currentMembersRefreshTimer.Start();
 
             var sensorAlertSettings = _configurationService.GetSensorAlertSettings(); // Payal
 
@@ -300,6 +312,7 @@ namespace DashboardService.Views
         {
             _countdownTimer.Stop();
             _refreshTimer.Stop();
+            _currentMembersRefreshTimer.Stop(); //29112026
             _sensorReadingTimer.Stop();
             _sensorViolationTimer.Stop();
             _sensorBlinkTimer.Stop();
@@ -423,6 +436,12 @@ namespace DashboardService.Views
             await RefreshLiveSensorReadingAsync();
         }
 
+        //29112026
+        private async void CurrentMembersRefreshTimer_Tick(object? sender, EventArgs e)
+        {
+            await RefreshCurrentMembersAsync();
+        }
+
         private async Task RefreshLiveSensorReadingAsync()
         {
             try
@@ -489,6 +508,57 @@ namespace DashboardService.Views
                 _refreshTimer.Stop();
             _sensorReadingTimer.Stop();
                 MessageBox.Show(ex.Message, "Dashboard",MessageBoxButton.OK,MessageBoxImage.Error);
+            }
+        }
+
+        //29112026
+        // 29112026
+        private async Task RefreshCurrentMembersAsync()
+        {
+            if (_isRefreshingCurrentMembers)
+                return;
+
+            _isRefreshingCurrentMembers = true;
+
+            try
+            {
+                var members = await _monitoringService.GetMembersInsideAsync(MemberFilter.Current);
+                var insideIds = members.Select(x => x.TransactionId).ToHashSet();
+
+                var violatedMembers = await _monitoringService.GetMembersInsideAsync(MemberFilter.Violated);
+
+                _violatedMembersPager.SetItems(violatedMembers);
+
+                foreach (var previous in Employees.ToList())
+                {
+                    if (!insideIds.Contains(previous.TransactionId))
+                    {
+                        _voiceAnnouncementService.Stop(previous.TransactionId);
+                        _userStoppedVoice.Remove(previous.TransactionId);
+                    }
+                }
+
+                Employees.Clear();
+
+                foreach (var member in members)
+                {
+                    member.IsVoicePlaying = _voiceAnnouncementService.IsPlaying(member.TransactionId);
+                    Employees.Add(member);
+                }
+
+                RefreshPreviewMembers();
+                UpdateCountdowns();
+                UpdateDashboardSummary();
+                SyncVoicePlayingFlags();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Current Members refresh failed: {ex.Message}");
+            }
+            finally
+            {
+                _isRefreshingCurrentMembers = false;
             }
         }
 
@@ -1411,6 +1481,7 @@ namespace DashboardService.Views
             CloseAdminMenu();
             _countdownTimer.Stop();
             _refreshTimer.Stop();
+            _currentMembersRefreshTimer.Stop(); //29112026
             _sensorReadingTimer.Stop();
             LiveAlertHost.Instance.Stop();
 
